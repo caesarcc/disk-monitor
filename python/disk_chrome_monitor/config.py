@@ -35,6 +35,7 @@ class ChromeConfig:
     user_data_dir: Path | None = None
     quota_reports: list[Path] = field(default_factory=list)
     origin_warning_mb: int = 500
+    origin_inactive_mb: int = 0
     origin_inactive_days: int = 90
     profile_warning_gb: int = 5
     profile_critical_gb: int = 10
@@ -86,8 +87,14 @@ def load_config(path: str | Path | None = None) -> MonitorConfig:
         config.config_path = None
         _validate(config)
         return config
-    with config_path.open("rb") as stream:
-        raw = tomllib.load(stream)
+    try:
+        with config_path.open("rb") as stream:
+            raw = tomllib.load(stream)
+    except tomllib.TOMLDecodeError as error:
+        raise ValueError(
+            f"configuração TOML inválida em '{config_path}' "
+            f"(linha {error.lineno}, coluna {error.colno}): {error.msg}"
+        ) from error
     base = config_path.resolve().parent
     config = _from_mapping(raw, base)
     config.config_path = config_path.resolve()
@@ -132,6 +139,7 @@ def _from_mapping(raw: dict[str, Any], base: Path) -> MonitorConfig:
             user_data_dir=user_data_path,
             quota_reports=quota_reports,
             origin_warning_mb=int(chrome_raw.get("origin_warning_mb", 500)),
+            origin_inactive_mb=int(chrome_raw.get("origin_inactive_mb", 0)),
             origin_inactive_days=int(chrome_raw.get("origin_inactive_days", 90)),
             profile_warning_gb=int(chrome_raw.get("profile_warning_gb", 5)),
             profile_critical_gb=int(chrome_raw.get("profile_critical_gb", 10)),
@@ -181,7 +189,7 @@ def _validate(config: MonitorConfig) -> None:
         raise ValueError("output.theme must be 'light' or 'dark'")
     if config.history.retention_days <= 0:
         raise ValueError("history.retention_days must be positive")
-    if config.chrome.origin_warning_mb <= 0 or config.chrome.origin_inactive_days < 0:
+    if config.chrome.origin_warning_mb <= 0 or config.chrome.origin_inactive_mb < 0 or config.chrome.origin_inactive_days < 0:
         raise ValueError("Chrome origin thresholds are invalid")
     if config.chrome.profile_warning_gb <= 0 or config.chrome.profile_critical_gb <= 0:
         raise ValueError("Chrome profile thresholds must be positive")

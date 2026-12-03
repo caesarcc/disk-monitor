@@ -23,6 +23,7 @@ def scan_roots(
     min_small_files: int = DEFAULT_MIN_SMALL_FILES,
     exclude_directory_names: Iterable[str] = DEFAULT_EXCLUDED_DIRECTORY_NAMES,
     follow_symlinks: bool = False,
+    progress: bool = False,
 ) -> dict[str, Any]:
     """Scan filesystem roots without reading or modifying monitored files.
 
@@ -54,6 +55,7 @@ def scan_roots(
         min_small_files,
         list(exclude_directory_names),
         follow_symlinks,
+        progress,
     )
     return json.loads(result_json)
 

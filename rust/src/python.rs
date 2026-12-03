@@ -1,7 +1,14 @@
 use crate::chrome::scan_chrome;
 use crate::models::ScanOptions;
-use crate::scanner::scan_roots;
 use pyo3::prelude::*;
+use std::io::Write;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, OnceLock,
+};
+use std::time::{Duration, Instant};
+
+static INTERRUPTED: OnceLock<Arc<AtomicBool>> = OnceLock::new();
 
 /// Run the filesystem engine and return the stable contract as JSON.
 ///
@@ -14,7 +21,8 @@ use pyo3::prelude::*;
     small_file_threshold_bytes,
     min_small_files,
     exclude_directory_names,
-    follow_symlinks = false
+    follow_symlinks = false,
+    progress = false
 ))]
 fn scan_roots_json(
     paths: Vec<String>,
@@ -23,6 +31,7 @@ fn scan_roots_json(
     min_small_files: u64,
     exclude_directory_names: Vec<String>,
     follow_symlinks: bool,
+    progress: bool,
 ) -> PyResult<String> {
     if follow_symlinks {
         return Err(pyo3::exceptions::PyValueError::new_err(
@@ -37,7 +46,51 @@ fn scan_roots_json(
         exclude_directory_names,
         follow_symlinks,
     };
-    serde_json::to_string(&scan_roots(&options)).map_err(|error| {
+    let interrupted = INTERRUPTED.get_or_init(|| {
+        let flag = Arc::new(AtomicBool::new(false));
+        let handler_flag = Arc::clone(&flag);
+        let _ = ctrlc::set_handler(move || {
+            handler_flag.store(true, Ordering::SeqCst);
+        });
+        flag
+    });
+    interrupted.store(false, Ordering::SeqCst);
+    let mut last_progress = Instant::now() - Duration::from_secs(1);
+    let result = crate::scanner::scan_roots_with_progress(&options, |event| {
+        if interrupted.load(Ordering::SeqCst) {
+            return false;
+        }
+        if progress
+            && event.event == "directory_seen"
+            && last_progress.elapsed() >= Duration::from_millis(250)
+        {
+            if let Some(path) = &event.path {
+                let display_path = if path.chars().count() > 100 {
+                    let tail: String = path
+                        .chars()
+                        .rev()
+                        .take(96)
+                        .collect::<String>()
+                        .chars()
+                        .rev()
+                        .collect();
+                    format!("...{tail}")
+                } else {
+                    path.clone()
+                };
+                let message = format!("\r\x1b[2K[disco] lendo pasta: {display_path}");
+                let mut stderr = std::io::stderr();
+                let _ = stderr.write_all(message.as_bytes());
+                let _ = stderr.flush();
+                last_progress = Instant::now();
+            }
+        }
+        true
+    });
+    if progress {
+        eprintln!("\r\x1b[2K");
+    }
+    serde_json::to_string(&result).map_err(|error| {
         pyo3::exceptions::PyRuntimeError::new_err(format!(
             "could not serialize scan result: {error}"
         ))

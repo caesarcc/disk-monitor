@@ -22,13 +22,14 @@ from .report.html_report import write_html
 from .report.json_report import write_json
 
 
-def run_monitor(config: MonitorConfig) -> dict[str, Any]:
+def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any]:
     started_clock = time.perf_counter()
     started = datetime.now(timezone.utc)
     run_id = uuid4().hex
     history_store = HistoryStore(config.history.database) if config.history.enabled else None
     previous = history_store.previous_snapshot() if history_store else None
     scan_paths = config.scan.paths or [Path.home()]
+    _progress("[1/4] iniciando leitura do disco", silent)
     disk = scan_roots(
         paths=scan_paths,
         large_file_threshold_bytes=config.scan.large_file_threshold_bytes,
@@ -36,23 +37,28 @@ def run_monitor(config: MonitorConfig) -> dict[str, Any]:
         min_small_files=config.scan.min_small_files,
         exclude_directory_names=config.scan.exclude,
         follow_symlinks=config.scan.follow_symlinks,
+        progress=not silent,
     )
+    _progress("[2/4] finalizando análise do disco", silent)
+    cancelled = bool(disk.get("cancelled"))
     quota_collection = collect_quota_reports(
         cdp_url=config.chrome.cdp_url,
         fallback_dir=config.chrome.quota_fallback_dir,
         explicit_reports=config.chrome.quota_reports,
         automatic=config.chrome.auto_quota_collection,
-    ) if config.chrome.enabled else None
+    ) if config.chrome.enabled and not cancelled else None
+    _progress("[3/4] analisando perfis e quota do Chrome", silent)
     chrome = (
         scan_chrome(
             user_data_dir=config.chrome.user_data_dir,
             quota_reports=quota_collection.paths if quota_collection else [],
         )
-        if config.chrome.enabled
+        if config.chrome.enabled and not cancelled
         else {"user_data_dir": None, "profiles": [], "quota_reports": [], "errors": []}
     )
     chrome["quota_collection"] = quota_collection.as_dict() if quota_collection else {"source": "disabled", "paths": [], "errors": [], "cdp_url": None}
     cleanup = read_cleanup_jsonl(config.history.cleanup_dir) if config.history.read_cleanup_jsonl else {"directory": str(config.history.cleanup_dir), "files_read": 0, "records": [], "invalid": []}
+    _progress("[4/4] gerando alertas, histórico e relatórios", silent)
     payload: dict[str, Any] = {
         "execution": {
             "run_id": run_id,
@@ -64,7 +70,7 @@ def run_monitor(config: MonitorConfig) -> dict[str, Any]:
             "python_version": platform.python_version(),
             "platform": platform.platform(),
             "config": config_to_dict(config),
-            "status": "ok",
+            "status": "cancelled" if disk.get("cancelled") else "ok",
         },
         "disk": disk,
         "chrome": chrome,
@@ -103,6 +109,11 @@ def run_monitor(config: MonitorConfig) -> dict[str, Any]:
         history_store.prune_older_than(config.history.retention_days)
         history_store.close()
     return payload
+
+
+def _progress(message: str, silent: bool) -> None:
+    if not silent:
+        print(message, flush=True)
 
 
 def _collect_errors(disk: dict[str, Any], chrome: dict[str, Any], cleanup: dict[str, Any]) -> list[dict[str, Any]]:

@@ -909,7 +909,7 @@ conservadora. Paralelizar apenas após medições reais.
 - [x] Implementar configuração.
 - [x] Documentar API Python.
 - [x] Documentar build/instalação no Windows.
-- [ ] Testar Chrome em execução.
+- [X] Testar Chrome em execução.
 - [x] Testar grande volume de arquivos.
 - [ ] Medir tempo e memória.
 - [x] Criar testes ponta a ponta.
@@ -921,7 +921,6 @@ conservadora. Paralelizar apenas após medições reais.
 - [ ] Benchmark e otimização.
 - [ ] Avaliar paralelismo limitado.
 - [ ] Suporte ao Edge.
-- [ ] Suporte completo a outras plataformas.
 - [ ] Implementar agendamento diário no Windows às 12:30.
 - [x] Automatizar via CDP a coleta de `chrome://quota-internals` antes da
   monitoria diária, com consentimento explícito e fallback para arquivo HTML

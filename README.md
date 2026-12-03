@@ -87,6 +87,8 @@ disk-chrome-monitor --path "C:\Users\usuario" --no-chrome --json --csv
 
 O comando imprime um resumo JSON com `run_id`, status, duração, quantidade de raízes, perfis, alertas, erros e artefatos. Use `--verbose` para imprimir também os erros detalhados.
 
+Durante a varredura, o caminho da pasta atual aparece em uma única linha. Para abortar uma execução em andamento, pressione `Ctrl+C`; o motor interrompe a leitura no próximo ponto seguro e o resumo final terá `status = "cancelled"`, preservando os dados que já foram coletados. Em integrações, use `--silent` para desativar o loader e trate o campo `status` do JSON.
+
 Para usar arquivo de configuração, copie o exemplo:
 
 ```powershell
@@ -95,6 +97,14 @@ disk-chrome-monitor --config .\config.toml
 ```
 
 Precedência dos valores: opções da CLI substituem `config.toml`, que substitui os defaults do código. Caminhos relativos no TOML são resolvidos a partir da pasta do próprio arquivo de configuração.
+
+No Windows, caminhos devem ser strings TOML. A forma mais simples é usar aspas simples, que preservam as barras invertidas:
+
+```toml
+paths = ['C:\Users\usuario']
+```
+
+Também é possível usar aspas duplas com barras duplicadas: `paths = ["C:\\Users\\usuario"]`.
 
 ## Configuração completa
 
@@ -122,6 +132,7 @@ Os limites são binários: 1 MiB = 1024² bytes e 1 GiB = 1024³ bytes. Arquivos
 | `user_data_dir` | `""` | Diretório de dados do Chrome; vazio usa detecção padrão. |
 | `quota_reports` | `[]` | Um ou mais HTMLs exportados de `chrome://quota-internals`. |
 | `origin_warning_mb` | `500` | Alerta para origem com uso a partir deste valor. |
+| `origin_inactive_mb` | `0` | Só permite o alerta de inatividade para origens com uso a partir deste valor em MiB. `0` não aplica filtro de tamanho. |
 | `origin_inactive_days` | `90` | Alerta para origem sem acesso nesse período. |
 | `profile_warning_gb` | `5` | Alerta de nível `warning` para o perfil. |
 | `profile_critical_gb` | `10` | Alerta de nível `critical` para o perfil. |
@@ -176,6 +187,8 @@ Todas as opções abaixo sobrescrevem o TOML durante a execução:
 --[no-]chrome                    ativa/desativa a análise Chrome
 --chrome-user-data-dir PATH      diretório User Data
 --quota-report PATH              HTML quota-internals; pode ser repetido
+--origin-inactive-mb N           tamanho mínimo para alerta de inatividade
+--origin-inactive-days N         idade mínima para alerta de inatividade
 --chrome-cdp-url URL             endpoint CDP HTTP
 --quota-fallback-dir PATH        diretório de fallback quota
 --[no-]quota-auto                ativa/desativa coleta automática CDP
@@ -190,6 +203,7 @@ Todas as opções abaixo sobrescrevem o TOML durante a execução:
 --top N                          quantidade de execuções no histórico
 --no-history                     não lê nem grava histórico SQLite
 --verbose                        exibe erros detalhados após o resumo
+--silent                         suprime progresso; mantém o resumo JSON
 --version                        exibe a versão
 ```
 
@@ -266,7 +280,15 @@ São gerados alertas quando:
 
 O tamanho de um perfil Chrome não é igual ao uso por origem: o perfil também inclui cache, extensões, configurações e dados de sessão. Datas ausentes no HTML de quota não são inventadas. Erros de permissão, arquivos que somem durante a coleta e raízes inválidas são registrados e não devem impedir as outras raízes.
 
+O alerta `chrome_origin_inactive` só é criado quando a origem também atinge `origin_inactive_mb` e está sem acesso há `origin_inactive_days`. No dashboard HTML, a tabela de alertas possui filtros independentes por nível e regra. A listagem de pastas com muitos arquivos pequenos considera somente arquivos diretamente contidos na pasta; pastas ancestrais não são repetidas por causa dos descendentes.
+
 O projeto é atualmente Windows-first, local e sem privilégios administrativos. A compatibilidade com Linux/macOS e a distribuição de wheels/executáveis ainda não fazem parte da entrega atual.
+
+## Versionamento
+
+Features incrementam `MINOR`, correções de bugs incrementam `PATCH` e a
+conclusão declarada das fases atuais incrementa `MAJOR`. A política completa e
+o checklist de sincronização estão em [`VERSIONING.md`](VERSIONING.md).
 
 ## Desenvolvimento e referências
 

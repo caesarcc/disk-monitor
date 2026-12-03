@@ -25,7 +25,12 @@ def build_alerts(result: dict[str, Any], config: Any) -> list[dict[str, Any]]:
             if usage is not None and usage >= config.chrome.origin_warning_mb * 1024**2:
                 alerts.append(_alert("warning", "chrome_origin_size", origin["origin"], "Origem acima do limite configurado"))
             accessed = origin.get("last_accessed_unix")
-            if accessed is not None and now - accessed > config.chrome.origin_inactive_days * 86400:
+            if (
+                usage is not None
+                and usage >= config.chrome.origin_inactive_mb * 1024**2
+                and accessed is not None
+                and now - accessed > config.chrome.origin_inactive_days * 86400
+            ):
                 alerts.append(_alert("review", "chrome_origin_inactive", origin["origin"], "Origem sem acesso recente"))
     for root in result.get("disk", {}).get("roots", []):
         volume = root.get("volume")

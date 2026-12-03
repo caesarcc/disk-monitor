@@ -22,3 +22,4 @@ dados-locais/
 *.key
 *.p12
 *.pfx
+config.toml

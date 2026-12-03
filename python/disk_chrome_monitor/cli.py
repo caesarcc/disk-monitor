@@ -25,6 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--chrome", dest="chrome", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--chrome-user-data-dir", type=Path)
     parser.add_argument("--quota-report", action="append", type=Path)
+    parser.add_argument("--origin-inactive-mb", type=int)
+    parser.add_argument("--origin-inactive-days", type=int)
     parser.add_argument("--chrome-cdp-url")
     parser.add_argument("--quota-fallback-dir", type=Path)
     parser.add_argument("--quota-auto", dest="quota_auto", action=argparse.BooleanOptionalAction, default=None)
@@ -39,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--top", type=int)
     parser.add_argument("--no-history", action="store_true")
     parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--silent", action="store_true", help="suprime o progresso; mantém o resumo JSON")
     return parser
 
 
@@ -48,7 +51,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = load_config(args.config)
         _apply_overrides(config, args)
         _validate(config)
-        payload = run_monitor(config)
+        payload = run_monitor(config, silent=args.silent)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"erro: {error}", flush=True)
         return 2
@@ -87,6 +90,10 @@ def _apply_overrides(config, args) -> None:
         config.chrome.user_data_dir = args.chrome_user_data_dir.resolve()
     if args.quota_report is not None:
         config.chrome.quota_reports = [path.resolve() for path in args.quota_report]
+    if args.origin_inactive_mb is not None:
+        config.chrome.origin_inactive_mb = args.origin_inactive_mb
+    if args.origin_inactive_days is not None:
+        config.chrome.origin_inactive_days = args.origin_inactive_days
     if args.chrome_cdp_url is not None:
         config.chrome.cdp_url = args.chrome_cdp_url
     if args.quota_fallback_dir is not None:

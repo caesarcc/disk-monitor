@@ -27,7 +27,7 @@ def write_html(payload: dict[str, Any], path: Path, top: int = 100, theme: str =
 <a href="#overview">Visão geral</a><a href="#disk">Disco</a><a href="#chrome">Chrome</a><a href="#history">Histórico</a><a href="#errors">Erros</a><a href="#about">Sobre</a>
 </nav></aside><main><header><p class="eyebrow">AUDITORIA LOCAL · SOMENTE LEITURA</p><h2>Resumo da execução</h2><p>{_e(payload.get('execution', {}).get('started_at', ''))} · status <strong>{_e(payload.get('execution', {}).get('status', ''))}</strong></p><label class="search">Buscar nas tabelas <input id="table-search" type="search" placeholder="nome, caminho, origem..." aria-label="Buscar nas tabelas"></label></header>
 <section id="overview"><div class="cards">{_card('Espaço monitorado', _bytes(total_bytes))}{_card('Arquivos analisados', str(total_files))}{_card('Arquivos grandes', str(len(large_files)))}{_card('Perfis Chrome', str(len(chrome.get('profiles', []))))}{_card('Origens quota', str(len(origins)))}{_card('Alertas', str(len(alerts)))}</div>
-<div class="panel"><h3>Alertas prioritários</h3>{_alerts(alerts) if alerts else '<p class="empty">Nenhum alerta nesta execução.</p>'}</div></section>
+<div class="panel"><h3>Alertas prioritários</h3>{_alerts(alerts)}</div></section>
 <section id="disk"><h2>Monitoramento do disco</h2><div class="panel"><h3>Raízes e volumes</h3>{_roots(disk.get('roots', []))}</div><div class="panel"><h3>Arquivos grandes <small>{len(large_files)} encontrados</small></h3>{_large_files(_limit(large_files, top))}</div><div class="panel"><h3>Pastas com muitos arquivos pequenos</h3>{_small_folders(_limit(small_folders, top))}</div></section>
 <section id="chrome"><h2>Monitoramento do Chrome</h2><div class="panel"><h3>Perfis</h3>{_profiles(chrome.get('profiles', []))}</div><div class="panel"><h3>Armazenamento por origem <small>{len(origins)} registros</small></h3>{_origins(_limit(origins, top))}</div></section>
 <section id="history"><h2>Histórico</h2><div class="panel">{_history(payload.get('comparison', {}), payload.get('history', []))}</div></section>
@@ -91,7 +91,30 @@ def _origins(origins: list[dict[str, Any]]) -> str:
 
 
 def _alerts(alerts: list[dict[str, Any]]) -> str:
-    return _table(["Nível", "Regra", "Assunto", "Mensagem"], [[item.get("level", ""), item.get("rule", ""), item.get("subject", ""), item.get("message", "")] for item in alerts])
+    levels = sorted({str(item.get("level", "")) for item in alerts if item.get("level")})
+    rules = sorted({str(item.get("rule", "")) for item in alerts if item.get("rule")})
+    level_options = '<option value="">Todos os níveis</option>' + "".join(
+        f'<option value="{_e(value)}">{_e(value)}</option>' for value in levels
+    )
+    rule_options = '<option value="">Todas as regras</option>' + "".join(
+        f'<option value="{_e(value)}">{_e(value)}</option>' for value in rules
+    )
+    rows = "".join(
+        f'<tr data-alert-level="{_e(item.get("level", ""))}" data-alert-rule="{_e(item.get("rule", ""))}">'
+        f'<td>{_e(item.get("level", ""))}</td><td>{_e(item.get("rule", ""))}</td>'
+        f'<td>{_e(item.get("subject", ""))}</td><td>{_e(item.get("message", ""))}</td></tr>'
+        for item in alerts
+    )
+    empty = '<tr><td colspan="4">Nenhum registro.</td></tr>'
+    return (
+        '<div class="alert-filters">'
+        '<label>Nível <select id="alert-level-filter">' + level_options + '</select></label>'
+        '<label>Regra <select id="alert-rule-filter">' + rule_options + '</select></label>'
+        '</div>'
+        '<div class="table-wrap"><table id="alerts-table"><thead><tr>'
+        '<th>Nível</th><th>Regra</th><th>Assunto</th><th>Mensagem</th>'
+        f'</tr></thead><tbody>{rows or empty}</tbody></table></div>'
+    )
 
 
 def _errors(errors: list[dict[str, Any]]) -> str:
@@ -111,8 +134,8 @@ def _links(artifacts: dict[str, str]) -> str:
 
 def _css(theme: str = "light") -> str:
     dark = "" if theme == "light" else "body[data-theme=dark]{background:#0f1720;color:#e7eef4}body[data-theme=dark] .card,body[data-theme=dark] .panel{background:#17232e;border-color:#304351;box-shadow:0 5px 20px #0005}body[data-theme=dark] th{background:#20313e;color:#b9c7d3}body[data-theme=dark] td{border-color:#304351}body[data-theme=dark] .search{color:#b9c7d3}body[data-theme=dark] .search input{background:#101820;color:#e7eef4;border-color:#496171}body[data-theme=dark] .empty{background:#20313e;color:#b9c7d3}"
-    return """*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#17202a;font:14px system-ui,-apple-system,Segoe UI,sans-serif;display:flex}aside{position:sticky;top:0;height:100vh;width:240px;background:#101820;color:#eaf2f8;padding:28px 20px}aside h1{font-size:19px;line-height:1.25;margin:0 0 36px}nav{display:grid;gap:8px}nav a{color:#b9c7d3;text-decoration:none;padding:9px;border-radius:8px}nav a:hover,nav a:focus{background:#263746;color:#fff;outline:2px solid #6bd5ff}main{max-width:1400px;width:100%;padding:40px clamp(20px,5vw,64px)}header{margin-bottom:28px}.eyebrow{color:#287d9b;font-size:11px;font-weight:700;letter-spacing:.12em}.search{display:flex;align-items:center;gap:10px;margin-top:18px;color:#52636e;font-size:12px}.search input{max-width:420px;flex:1;padding:10px 12px;border:1px solid #cbd7de;border-radius:8px;font:inherit}.search input:focus{outline:2px solid #6bd5ff}h2{font-size:30px;margin:4px 0 8px}h3{font-size:18px;margin:0 0 16px}section{scroll-margin-top:24px;margin:36px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}.card,.panel{background:#fff;border:1px solid #dce4ea;border-radius:14px;box-shadow:0 5px 20px #17202a0b}.card{padding:18px;display:grid;gap:10px}.card span,small,.muted{color:#687783;font-size:12px}.card strong{font-size:22px}.panel{padding:20px;margin:14px 0;overflow:hidden}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e8edf0;vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#60717c;background:#f8fafb}td{max-width:420px;overflow-wrap:anywhere}.empty{padding:18px;background:#f8fafb;color:#687783;border-radius:8px}dl{display:grid;grid-template-columns:180px 1fr;gap:10px}dt{font-weight:700;color:#52636e}dd{margin:0;overflow-wrap:anywhere}a{color:#176b8a}@media(max-width:760px){body{display:block}aside{position:static;width:auto;height:auto}nav{display:flex;flex-wrap:wrap}main{padding:24px 14px}h2{font-size:25px}dl{grid-template-columns:1fr}}""" + dark
+    return """*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#17202a;font:14px system-ui,-apple-system,Segoe UI,sans-serif;display:flex}aside{position:sticky;top:0;height:100vh;width:240px;background:#101820;color:#eaf2f8;padding:28px 20px}aside h1{font-size:19px;line-height:1.25;margin:0 0 36px}nav{display:grid;gap:8px}nav a{color:#b9c7d3;text-decoration:none;padding:9px;border-radius:8px}nav a:hover,nav a:focus{background:#263746;color:#fff;outline:2px solid #6bd5ff}main{max-width:1400px;width:100%;padding:40px clamp(20px,5vw,64px)}header{margin-bottom:28px}.eyebrow{color:#287d9b;font-size:11px;font-weight:700;letter-spacing:.12em}.search{display:flex;align-items:center;gap:10px;margin-top:18px;color:#52636e;font-size:12px}.search input{max-width:420px;flex:1;padding:10px 12px;border:1px solid #cbd7de;border-radius:8px;font:inherit}.search input:focus{outline:2px solid #6bd5ff}.alert-filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}.alert-filters label{display:grid;gap:5px;color:#52636e;font-size:12px}.alert-filters select{min-width:180px;padding:8px;border:1px solid #cbd7de;border-radius:8px;background:#fff;font:inherit}h2{font-size:30px;margin:4px 0 8px}h3{font-size:18px;margin:0 0 16px}section{scroll-margin-top:24px;margin:36px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}.card,.panel{background:#fff;border:1px solid #dce4ea;border-radius:14px;box-shadow:0 5px 20px #17202a0b}.card{padding:18px;display:grid;gap:10px}.card span,small,.muted{color:#687783;font-size:12px}.card strong{font-size:22px}.panel{padding:20px;margin:14px 0;overflow:hidden}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e8edf0;vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#60717c;background:#f8fafb}td{max-width:420px;overflow-wrap:anywhere}.empty{padding:18px;background:#f8fafb;color:#687783;border-radius:8px}dl{display:grid;grid-template-columns:180px 1fr;gap:10px}dt{font-weight:700;color:#52636e}dd{margin:0;overflow-wrap:anywhere}a{color:#176b8a}@media(max-width:760px){body{display:block}aside{position:static;width:auto;height:auto}nav{display:flex;flex-wrap:wrap}main{padding:24px 14px}h2{font-size:25px}dl{grid-template-columns:1fr}}""" + dark
 
 
 def _js() -> str:
-    return """document.querySelectorAll('table').forEach(function(table){table.setAttribute('role','table')});const search=document.getElementById('table-search');search.addEventListener('input',function(){const term=search.value.toLocaleLowerCase();document.querySelectorAll('tbody tr').forEach(function(row){row.hidden=term&&!row.textContent.toLocaleLowerCase().includes(term)})});"""
+    return """document.querySelectorAll('table').forEach(function(table){table.setAttribute('role','table')});const search=document.getElementById('table-search');search.addEventListener('input',function(){const term=search.value.toLocaleLowerCase();document.querySelectorAll('tbody tr').forEach(function(row){row.hidden=term&&!row.textContent.toLocaleLowerCase().includes(term)})});const level=document.getElementById('alert-level-filter');const rule=document.getElementById('alert-rule-filter');function filterAlerts(){const selectedLevel=level.value;const selectedRule=rule.value;document.querySelectorAll('#alerts-table tbody tr').forEach(function(row){row.hidden=(selectedLevel&&row.dataset.alertLevel!==selectedLevel)||(selectedRule&&row.dataset.alertRule!==selectedRule)})}if(level&&rule){level.addEventListener('change',filterAlerts);rule.addEventListener('change',filterAlerts)}"""

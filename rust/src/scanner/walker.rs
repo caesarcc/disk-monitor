@@ -210,7 +210,7 @@ where
         root_result.small_file_folders = root_result
             .directories
             .iter()
-            .filter(|directory| directory.small_file_count >= options.min_small_files)
+            .filter(|directory| directory.direct_small_file_count >= options.min_small_files)
             .map(|directory| SmallFileFolder {
                 path: directory.path.clone(),
                 small_file_count: directory.small_file_count,
@@ -504,7 +504,7 @@ mod tests {
         assert_eq!(scanned.bytes_total, 15);
         assert_eq!(scanned.files_count, 3);
         assert_eq!(scanned.large_files[0].size_bytes, 10);
-        assert_eq!(scanned.small_file_folders.len(), 2);
+        assert_eq!(scanned.small_file_folders.len(), 1);
         assert_eq!(scanned.small_file_folders[0].small_bytes, 5);
         assert!(
             scanned.volume.is_some()

@@ -1,5 +1,5 @@
 [scan]
-paths = []
+paths = ['C:\Users\sample']
 large_mb = 300
 large_gb = 0
 small_limit_kb = 100
@@ -11,8 +11,9 @@ follow_symlinks = false
 enabled = true
 user_data_dir = ""
 quota_reports = []
-origin_warning_mb = 500
-origin_inactive_days = 90
+origin_warning_mb = 200
+origin_inactive_mb = 50
+origin_inactive_days = 60
 profile_warning_gb = 5
 profile_critical_gb = 10
 auto_quota_collection = true
