@@ -911,10 +911,30 @@ conservadora. Paralelizar apenas após medições reais.
 - [x] Documentar build/instalação no Windows.
 - [X] Testar Chrome em execução.
 - [x] Testar grande volume de arquivos.
-- [ ] Medir tempo e memória.
+- [x] Medir tempo e memória (benchmark real documentado abaixo).
 - [x] Criar testes ponta a ponta.
 
 **Entrega:** versão utilizável.
+
+#### Medição real inicial (Fase 6)
+
+Medição feita em 2026-12-02 no Windows 11, com o executável compilado em
+perfil Rust `release`, Python 3.14.7 e a raiz `C:\Users\meu.nome`. O
+Chrome, histórico e relatórios HTML/CSV foram desativados. A segunda execução
+gerou JSON temporário apenas para extrair contagens; o artefato foi removido
+após a coleta.
+
+| Execução | Tempo total | Pico de working set | Arquivos | Diretórios | Erros | Itens ignorados |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Inicial | 79,33 s | 4,23 MiB | — | — | 29 | — |
+| Repetição com cache do sistema aquecido | 36,85 s | 4,22 MiB | 687.665 | 82.050 | 29 | 6.125 |
+
+O tempo foi medido externamente do início ao fim do processo; o working set
+foi amostrado pelo Windows durante a execução. A diferença de tempo entre as
+duas passagens mostra efeito importante de cache do filesystem, então estes
+valores são uma linha de base desta máquina e deste escopo, não uma promessa
+de desempenho geral. Os 29 erros localizados não impediram a conclusão; a
+execução terminou com status `ok` e sem cancelamento.
 
 ### Fase 7 --- Evolução
 
