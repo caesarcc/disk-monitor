@@ -29,13 +29,13 @@ Ao preparar um release, atualizar a mesma versão nestes locais:
 - `pyproject.toml`, campo `[project].version`;
 - `python/disk_chrome_monitor/__init__.py`, campo `__version__`;
 - `rust/Cargo.toml`, campo `[package].version`;
-- `rust/Cargo.lock`, entrada de `disk-chrome-monitor-engine`.
+- `rust/Cargo.lock`, entrada de `disk-monitor-engine`.
 
 Depois, validar a instalação e a versão exposta pela CLI:
 
 ```powershell
 python -m maturin develop --release
-disk-chrome-monitor --version
+disk-monitor --version
 ```
 
 O número exibido pela CLI deve ser igual ao número do release registrado nos

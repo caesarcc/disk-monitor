@@ -1,8 +1,8 @@
 [package]
-name = "disk-chrome-monitor-engine"
-version = "1.4.0"
+name = "disk-monitor-engine"
+version = "2.0.0"
 edition = "2021"
-description = "Read-only filesystem scanner for Disk & Chrome Monitor"
+description = "Read-only filesystem scanner for Disk Monitor"
 license = "MIT"
 
 [lib]

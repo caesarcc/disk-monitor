@@ -55,7 +55,7 @@ Para testar somente a coleta CDP sem tocar no perfil principal:
 ```powershell
 $cdpProfile = Join-Path $env:TEMP "disk-monitor-cdp-profile"
 Start-Process chrome.exe "--remote-debugging-port=9222 --user-data-dir=`"$cdpProfile`""
-disk-chrome-monitor `
+disk-monitor `
   --path ".\fixtures\quota-internals\minimal-anonymized.html" `
   --chrome-cdp-url "http://127.0.0.1:9222" `
   --report-dir ".\relatorios-cdp-teste" `

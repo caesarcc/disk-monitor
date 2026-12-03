@@ -13,7 +13,7 @@ from .config import _validate, load_config
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="disk-chrome-monitor")
+    parser = argparse.ArgumentParser(prog="disk-monitor")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--path", action="append", type=Path)

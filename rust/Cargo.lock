@@ -41,8 +41,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "disk-chrome-monitor-engine"
-version = "1.4.0"
+name = "disk-monitor-engine"
+version = "2.0.0"
 dependencies = [
  "ctrlc",
  "pyo3",

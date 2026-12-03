@@ -1,4 +1,4 @@
-# Disk & Chrome Monitor
+# Disk Monitor
 
 Auditoria local e somente leitura do consumo de disco e dos perfis do Chrome para Windows. O projeto identifica arquivos grandes, pastas com muitos arquivos pequenos, volumes com pouco espaço livre, perfis Chrome e uso de armazenamento por origem a partir de `chrome://quota-internals`.
 
@@ -83,12 +83,12 @@ Não há wheels ou executável distribuído neste momento; a execução é local
 Sem `config.toml`, a CLI usa os defaults e analisa a pasta do usuário. O exemplo abaixo desativa Chrome e gera os dois formatos adicionais:
 
 ```powershell
-disk-chrome-monitor --path "C:\Users\usuario" --no-chrome --json --csv
+disk-monitor --path "C:\Users\usuario" --no-chrome --json --csv
 ```
 
 O comando imprime um resumo JSON com `run_id`, status, duração, quantidade de raízes, perfis, alertas, erros e artefatos. Use `--verbose` para imprimir também os erros detalhados.
 
-Cada raiz de `scan.paths` e a coleta do Chrome rodam em processos independentes e em paralelo. O processo principal combina os resultados e executa alertas, relatórios e persistência SQLite. Enquanto houver tarefas pendentes, o console exibe o spinner com os nomes atuais, como `Aguardando varredura (Disco 01, Disco 02, Chrome).`; uma tarefa concluída desaparece da lista. Cada etapa importante grava eventos com timestamp em `log_dir/disk-chrome-monitor-<run_id>.jsonl`; `--silent` suprime a exibição no console, mas preserva esse log.
+Cada raiz de `scan.paths` e a coleta do Chrome rodam em processos independentes e em paralelo. O processo principal combina os resultados e executa alertas, relatórios e persistência SQLite. Enquanto houver tarefas pendentes, o console exibe o spinner com os nomes atuais, como `Aguardando varredura (Disco 01, Disco 02, Chrome).`; uma tarefa concluída desaparece da lista. Cada etapa importante grava eventos com timestamp em `log_dir/disk-monitor-<run_id>.jsonl`; `--silent` suprime a exibição no console, mas preserva esse log.
 
 Para abortar uma execução em andamento, pressione `Ctrl+C`; a varredura de disco interrompe a leitura no próximo ponto seguro e o resumo final terá `status = "cancelled"`, preservando os dados que já foram coletados. Em integrações, use `--silent` para suprimir as mensagens de etapa e trate o campo `status` do JSON.
 
@@ -96,7 +96,7 @@ Para usar arquivo de configuração, copie o exemplo:
 
 ```powershell
 Copy-Item config.example.toml config.toml
-disk-chrome-monitor --config .\config.toml
+disk-monitor --config .\config.toml
 ```
 
 Precedência dos valores: opções da CLI substituem `config.toml`, que substitui os defaults do código. Caminhos relativos no TOML são resolvidos a partir da pasta do próprio arquivo de configuração.
@@ -228,7 +228,7 @@ Todas as opções abaixo sobrescrevem o TOML durante a execução:
 Exemplo com múltiplas raízes e relatório manual:
 
 ```powershell
-disk-chrome-monitor `
+disk-monitor `
   --path "C:\Users\usuario" `
   --path "D:\Projetos" `
   --quota-report ".\dados-locais\quota-reports\Quota Internals.html" `
@@ -288,7 +288,7 @@ print(payload["artifacts"])
 | `errors` | erros normalizados por componente |
 | `artifacts` | nomes dos arquivos produzidos na pasta de relatórios |
 
-O contrato inicial do motor está documentado em [`docs/contratos-fase-0.md`](docs/contratos-fase-0.md). A especificação ampla está em [`docs/disk-chrome-monitor-especificacao.md`](docs/disk-chrome-monitor-especificacao.md).
+O contrato inicial do motor está documentado em [`docs/contratos-fase-0.md`](docs/contratos-fase-0.md). A especificação ampla está em [`docs/disk-monitor-especificacao.md`](docs/disk-monitor-especificacao.md).
 
 ## Alertas e limitações importantes
 
@@ -320,6 +320,6 @@ o checklist de sincronização estão em [`VERSIONING.md`](VERSIONING.md).
 - [`examples/phase3_chrome.ps1`](examples/phase3_chrome.ps1) — wrapper PowerShell;
 - [`docs/chrome-quota-automation.md`](docs/chrome-quota-automation.md) — CDP e fallback;
 - [`docs/contratos-fase-0.md`](docs/contratos-fase-0.md) — contrato Rust/Python;
-- [`docs/disk-chrome-monitor-especificacao.md`](docs/disk-chrome-monitor-especificacao.md) — especificação do produto.
+- [`docs/disk-monitor-especificacao.md`](docs/disk-monitor-especificacao.md) — especificação do produto.
 
 Licença do crate Rust: MIT.

@@ -29,7 +29,7 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
     started_clock = time.perf_counter()
     started = datetime.now(timezone.utc)
     run_id = uuid4().hex
-    log_path = config.output.log_dir / f"disk-chrome-monitor-{run_id}.jsonl"
+    log_path = config.output.log_dir / f"disk-monitor-{run_id}.jsonl"
     _log_stage(log_path, "execução", "iniciada", silent, id_execucao=run_id)
     history_store = HistoryStore(config.history.database) if config.history.enabled else None
     previous = history_store.previous_snapshot() if history_store else None
@@ -125,11 +125,11 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
     report_dir = config.output.report_dir
     report_dir.mkdir(parents=True, exist_ok=True)
     if config.output.generate_csv:
-        payload["artifacts"]["csv"] = f"disk-chrome-monitor-{timestamp}-large-files.csv"
+        payload["artifacts"]["csv"] = f"disk-monitor-{timestamp}-large-files.csv"
     if config.output.generate_json:
-        payload["artifacts"]["json"] = f"disk-chrome-monitor-{timestamp}.json"
+        payload["artifacts"]["json"] = f"disk-monitor-{timestamp}.json"
     if config.output.generate_html:
-        payload["artifacts"]["html"] = f"disk-chrome-monitor-{timestamp}.html"
+        payload["artifacts"]["html"] = f"disk-monitor-{timestamp}.html"
     finished = datetime.now(timezone.utc)
     payload["execution"]["finished_at"] = finished.isoformat()
     payload["execution"]["duration_ms"] = int((time.perf_counter() - started_clock) * 1000)

@@ -1,4 +1,4 @@
-# Disk & Chrome Monitor --- Especificação Unificada
+# Disk Monitor --- Especificação Unificada
 
 **Versão:** 1.0 \| **Status:** Para revisão antes da implementação\
 **Plataforma inicial:** Windows \| **Evolução:** Linux e macOS\
@@ -7,7 +7,7 @@
 
 ## 1. Visão geral
 
-O Disk & Chrome Monitor unifica dois projetos:
+O Disk Monitor unifica dois projetos:
 
 1. **Monitoramento geral do disco:** análise da pasta do usuário e de
     outras raízes configuradas, identificação de arquivos grandes,
@@ -435,7 +435,7 @@ criado pelo monitor.
 Comando proposto:
 
 ``` text
-disk-chrome-monitor
+disk-monitor
 python -m disk_chrome_monitor
 ```
 
@@ -470,7 +470,7 @@ Parâmetros:
 Exemplo:
 
 ``` powershell
-disk-chrome-monitor `
+disk-monitor `
   --path "$env:USERPROFILE" `
   --large-mb 200 `
   --quota-report "$env:USERPROFILE\Downloads\Quota Internals.html" `
@@ -483,7 +483,7 @@ contaminar saídas JSON redirecionadas.
 ## 9. Estrutura do repositório
 
 ``` text
-disk-chrome-monitor/
+disk-monitor/
 ├── pyproject.toml
 ├── README.md
 ├── LICENSE
@@ -631,7 +631,7 @@ implementação visual deverá ser responsiva e acessível.
 ### 13.2 Navegação
 
 ``` text
-Disk & Chrome Monitor
+Disk Monitor
 ├── Visão geral
 │   ├── Resumo da execução
 │   ├── Espaço monitorado
@@ -747,9 +747,9 @@ Todos os artefatos de uma execução compartilham timestamp:
 
 ``` text
 relatorios/
-├── disk-chrome-monitor-<timestamp>.html
-├── disk-chrome-monitor-<timestamp>-large-files.csv  # opcional
-└── disk-chrome-monitor-<timestamp>.json             # opcional
+├── disk-monitor-<timestamp>.html
+├── disk-monitor-<timestamp>-large-files.csv  # opcional
+└── disk-monitor-<timestamp>.json             # opcional
 ```
 
 CSV e JSON não devem ser gerados por padrão. Só serão produzidos quando
