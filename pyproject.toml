@@ -1,0 +1,19 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "disk-chrome-monitor"
+version = "0.1.0"
+description = "Auditoria local e somente leitura de disco e perfis Chrome"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+disk-chrome-monitor = "disk_chrome_monitor.cli:main"
+
+[tool.maturin]
+manifest-path = "rust/Cargo.toml"
+python-source = "python"
+module-name = "disk_chrome_monitor._engine"
+bindings = "pyo3"

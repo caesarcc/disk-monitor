@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+target/
+dist/
+build/
+relatorios/
+logs/
+data/
+dados-locais/
+
+# credenciais e arquivos locais com dados sensíveis
+.env
+*.env
+!*.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+*.pem
+*.key
+*.p12
+*.pfx

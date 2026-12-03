@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Quota Internals</title></head>
+  <body>
+    <h2>Bucket Usage Data</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Storage Key</th><th>Bucket</th><th>Usage (B)</th>
+          <th>Use Count</th><th>Last Accessed</th><th>Last Modified</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="storage-key">https://example.invalid/</td>
+          <td>_default</td><td>1.50 MB</td><td>7</td>
+          <td>01/15/2026, 10:20:30 AM GMT-3</td>
+          <td>01/14/2026, 08:10:00 AM GMT-3</td>
+        </tr>
+        <tr>
+          <td>chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/</td>
+          <td>temporary</td><td>512 B</td><td>0</td><td></td><td>not-a-date</td>
+        </tr>
+        <tr><td>https://missing.invalid/</td><td>_default</td><td>bad-size</td></tr>
+      </tbody>
+    </table>
+  </body>
+</html>

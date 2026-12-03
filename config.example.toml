@@ -1,0 +1,40 @@
+[scan]
+paths = []
+large_mb = 300
+large_gb = 0
+small_limit_kb = 100
+min_small_files = 1000
+exclude = [".git", "node_modules", "__pycache__"]
+follow_symlinks = false
+
+[chrome]
+enabled = true
+user_data_dir = ""
+quota_reports = []
+origin_warning_mb = 500
+origin_inactive_days = 90
+profile_warning_gb = 5
+profile_critical_gb = 10
+auto_quota_collection = true
+cdp_url = "" # exemplo: http://127.0.0.1:9222
+quota_fallback_dir = "./dados-locais/quota-reports"
+
+[output]
+report_dir = "./relatorios"
+log_dir = "./logs"
+html_top = 100
+history_top = 30
+generate_csv = false
+generate_json = false
+generate_html = true
+theme = "light" # light ou dark
+
+[history]
+enabled = true
+database = "./data/monitor.db"
+read_cleanup_jsonl = true
+cleanup_dir = "./logs"
+retention_days = 30
+
+[privacy]
+mask_user_name_in_html = false
