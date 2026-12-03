@@ -10,6 +10,7 @@ def write_html(payload: dict[str, Any], path: Path, top: int = 100, theme: str =
     path.parent.mkdir(parents=True, exist_ok=True)
     disk = payload.get("disk", {})
     chrome = payload.get("chrome", {})
+    edge = payload.get("edge", {})
     alerts = payload.get("alerts", [])
     errors = payload.get("errors", [])
     artifacts = payload.get("artifacts", {})
@@ -24,12 +25,13 @@ def write_html(payload: dict[str, Any], path: Path, top: int = 100, theme: str =
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Disk &amp; Chrome Monitor</title><style>{_css(theme)}</style></head><body data-theme="{theme}">
 <aside><h1>Disk &amp; Chrome<br>Monitor</h1><nav>
-<a href="#overview">Visão geral</a><a href="#disk">Disco</a><a href="#chrome">Chrome</a><a href="#history">Histórico</a><a href="#errors">Erros</a><a href="#about">Sobre</a>
+<a href="#overview">Visão geral</a><a href="#disk">Disco</a><a href="#chrome">Chrome</a><a href="#edge">Edge</a><a href="#history">Histórico</a><a href="#errors">Erros</a><a href="#about">Sobre</a>
 </nav></aside><main><header><p class="eyebrow">AUDITORIA LOCAL · SOMENTE LEITURA</p><h2>Resumo da execução</h2><p>{_e(payload.get('execution', {}).get('started_at', ''))} · status <strong>{_e(payload.get('execution', {}).get('status', ''))}</strong></p><label class="search">Buscar nas tabelas <input id="table-search" type="search" placeholder="nome, caminho, origem..." aria-label="Buscar nas tabelas"></label></header>
-<section id="overview"><div class="cards">{_card('Espaço monitorado', _bytes(total_bytes))}{_card('Arquivos analisados', str(total_files))}{_card('Arquivos grandes', str(len(large_files)))}{_card('Perfis Chrome', str(len(chrome.get('profiles', []))))}{_card('Origens quota', str(len(origins)))}{_card('Alertas', str(len(alerts)))}</div>
+<section id="overview"><div class="cards">{_card('Espaço monitorado', _bytes(total_bytes))}{_card('Arquivos analisados', str(total_files))}{_card('Arquivos grandes', str(len(large_files)))}{_card('Perfis Chrome', str(len(chrome.get('profiles', []))))}{_card('Perfis Edge', str(len(edge.get('profiles', []))))}{_card('Origens quota', str(len(origins)))}{_card('Alertas', str(len(alerts)))}</div>
 <div class="panel"><h3>Alertas prioritários</h3>{_alerts(alerts)}</div></section>
 <section id="disk"><h2>Monitoramento do disco</h2><div class="panel"><h3>Raízes e volumes</h3>{_roots(disk.get('roots', []))}</div><div class="panel"><h3>Arquivos grandes <small>{len(large_files)} encontrados</small></h3>{_large_files(_limit(large_files, top))}</div><div class="panel"><h3>Pastas com muitos arquivos pequenos</h3>{_small_folders(_limit(small_folders, top))}</div></section>
 <section id="chrome"><h2>Monitoramento do Chrome</h2><div class="panel"><h3>Perfis</h3>{_profiles(chrome.get('profiles', []))}</div><div class="panel"><h3>Armazenamento por origem <small>{len(origins)} registros</small></h3>{_origins(_limit(origins, top))}</div></section>
+<section id="edge"><h2>Monitoramento do Edge</h2><div class="panel"><h3>Perfis e cache</h3>{_profiles(edge.get('profiles', []))}</div></section>
 <section id="history"><h2>Histórico</h2><div class="panel">{_history(payload.get('comparison', {}), payload.get('history', []))}</div></section>
 <section id="errors"><h2>Erros e itens ignorados</h2><div class="panel">{_errors(errors)}</div></section>
 <section id="about"><h2>Sobre esta execução</h2><div class="panel"><dl><dt>Run ID</dt><dd>{_e(payload.get('execution', {}).get('run_id', ''))}</dd><dt>Duração</dt><dd>{_e(str(payload.get('execution', {}).get('duration_ms', '')))} ms</dd><dt>Artefatos</dt><dd>{_links(artifacts)}</dd></dl></div></section>

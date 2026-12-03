@@ -1,4 +1,4 @@
-use crate::chrome::scan_chrome;
+use crate::chrome::{scan_chrome, scan_edge};
 use crate::models::ScanOptions;
 use pyo3::prelude::*;
 use std::io::Write;
@@ -111,9 +111,21 @@ fn scan_chrome_json(
     })
 }
 
+#[pyfunction]
+#[pyo3(signature = (user_data_dir = None))]
+fn scan_edge_json(user_data_dir: Option<String>) -> PyResult<String> {
+    let path = user_data_dir.as_deref().map(std::path::Path::new);
+    serde_json::to_string(&scan_edge(path)).map_err(|error| {
+        pyo3::exceptions::PyRuntimeError::new_err(format!(
+            "could not serialize Edge scan result: {error}"
+        ))
+    })
+}
+
 #[pymodule]
 fn _engine(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(scan_roots_json, module)?)?;
     module.add_function(wrap_pyfunction!(scan_chrome_json, module)?)?;
+    module.add_function(wrap_pyfunction!(scan_edge_json, module)?)?;
     Ok(())
 }

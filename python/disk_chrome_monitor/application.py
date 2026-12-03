@@ -22,7 +22,7 @@ from .history import HistoryStore
 from .report.csv_report import write_large_files_csv
 from .report.html_report import write_html
 from .report.json_report import write_json
-from .workers import scan_chrome_worker, scan_disk_worker
+from .workers import scan_chrome_worker, scan_disk_worker, scan_edge_worker
 
 
 def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any]:
@@ -37,7 +37,7 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
     _log_stage(log_path, "varredura_disco", "iniciada", silent, raizes=[str(path) for path in scan_paths])
     tasks = {}
     task_started = {}
-    worker_count = len(scan_paths) + (1 if config.chrome.enabled else 0)
+    worker_count = len(scan_paths) + int(config.chrome.enabled) + int(config.edge.enabled)
     with ProcessPoolExecutor(max_workers=max(1, worker_count), mp_context=get_context("spawn")) as executor:
         for index, path in enumerate(scan_paths, start=1):
             label = f"Disco {index:02d}"
@@ -47,8 +47,13 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
             task_started["Chrome"] = time.perf_counter()
             _log_stage(log_path, "varredura_chrome", "iniciada", silent)
             tasks[executor.submit(scan_chrome_worker, config.chrome)] = ("chrome", None, "Chrome")
+        if config.edge.enabled:
+            task_started["Edge"] = time.perf_counter()
+            _log_stage(log_path, "varredura_edge", "iniciada", silent)
+            tasks[executor.submit(scan_edge_worker, config.edge)] = ("edge", None, "Edge")
         disk = None
         chrome = None
+        edge = None
         disk_parts = {}
         pending = set(tasks)
         spinner = itertools.cycle("|/-\\")
@@ -71,15 +76,22 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
                                pastas=sum(root.get("directories_count", 0) for root in result.get("roots", [])),
                                erros=len(result.get("errors", [])))
                 else:
-                    chrome = result
-                    _log_stage(log_path, "varredura_chrome", "concluída", silent, duracao_ms=elapsed_ms,
-                               perfis=len(chrome.get("profiles", [])),
-                               relatorios_quota=len(chrome.get("quota_reports", [])))
+                    if component == "chrome":
+                        chrome = result
+                        _log_stage(log_path, "varredura_chrome", "concluída", silent, duracao_ms=elapsed_ms,
+                                   perfis=len(chrome.get("profiles", [])),
+                                   relatorios_quota=len(chrome.get("quota_reports", [])))
+                    else:
+                        edge = result
+                        _log_stage(log_path, "varredura_edge", "concluída", silent, duracao_ms=elapsed_ms,
+                                   perfis=len(edge.get("profiles", [])))
     disk = _merge_disk_results(disk_parts)
     cancelled = bool(disk.get("cancelled"))
     if chrome is None:
         chrome = {"user_data_dir": None, "profiles": [], "quota_reports": [], "errors": [],
                   "quota_collection": {"source": "disabled", "paths": [], "errors": [], "cdp_url": None}}
+    if edge is None:
+        edge = {"browser": "edge", "user_data_dir": None, "profiles": [], "quota_reports": [], "errors": []}
     _log_stage(log_path, "leitura_jsonl", "iniciada", silent)
     cleanup = read_cleanup_jsonl(config.history.cleanup_dir) if config.history.read_cleanup_jsonl else {"directory": str(config.history.cleanup_dir), "files_read": 0, "records": [], "invalid": []}
     _log_stage(log_path, "leitura_jsonl", "concluída", silent, arquivos_lidos=cleanup.get("files_read", 0))
@@ -98,11 +110,12 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
         },
         "disk": disk,
         "chrome": chrome,
+        "edge": edge,
         "cleanup_history": cleanup,
         "comparison": compare_with_previous({"disk": disk, "chrome": chrome}, previous),
         "history": history_store.recent_runs(config.output.history_top) if history_store else [],
         "alerts": [],
-        "errors": _collect_errors(disk, chrome, cleanup),
+        "errors": _collect_errors(disk, chrome, edge, cleanup),
         "artifacts": {},
     }
     _log_stage(log_path, "alertas_comparacao", "iniciada", silent)
@@ -169,13 +182,18 @@ def _merge_disk_results(parts: dict[int, dict[str, Any]]) -> dict[str, Any]:
     return {"roots": roots, "errors": errors, "cancelled": cancelled}
 
 
-def _collect_errors(disk: dict[str, Any], chrome: dict[str, Any], cleanup: dict[str, Any]) -> list[dict[str, Any]]:
+def _collect_errors(disk: dict[str, Any], chrome: dict[str, Any], edge: dict[str, Any], cleanup: dict[str, Any]) -> list[dict[str, Any]]:
     errors: list[dict[str, Any]] = []
     for root in disk.get("roots", []):
         for error in root.get("errors", []):
             errors.append({"component": "disk", **error})
     for error in chrome.get("errors", []):
         errors.append({"component": "chrome", **error})
+    for error in edge.get("errors", []):
+        errors.append({"component": "edge", **error})
+    for profile in edge.get("profiles", []):
+        for error in profile.get("errors", []):
+            errors.append({"component": f"edge:{profile.get('name', '')}", **error})
     for profile in chrome.get("profiles", []):
         for error in profile.get("errors", []):
             errors.append({"component": f"chrome:{profile.get('name', '')}", **error})

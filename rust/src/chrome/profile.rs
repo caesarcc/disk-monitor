@@ -22,11 +22,24 @@ const INTERESTING_DIRECTORIES: &[&str] = &[
 ];
 
 pub fn scan_chrome(user_data_dir: Option<&Path>, quota_reports: &[String]) -> ChromeScanResult {
+    scan_browser(user_data_dir, quota_reports, "chrome")
+}
+
+pub fn scan_edge(user_data_dir: Option<&Path>) -> ChromeScanResult {
+    scan_browser(user_data_dir, &[], "edge")
+}
+
+fn scan_browser(
+    user_data_dir: Option<&Path>,
+    quota_reports: &[String],
+    browser: &str,
+) -> ChromeScanResult {
     let selected_dir = user_data_dir
         .map(Path::to_path_buf)
-        .or_else(default_user_data_dir);
+        .or_else(|| default_user_data_dir(browser));
     let user_data_string = selected_dir.as_ref().map(|path| path_string(path));
     let mut result = ChromeScanResult {
+        browser: browser.to_string(),
         user_data_dir: user_data_string,
         profiles: Vec::new(),
         quota_reports: Vec::new(),
@@ -61,24 +74,35 @@ pub fn scan_chrome(user_data_dir: Option<&Path>, quota_reports: &[String]) -> Ch
     result
 }
 
-fn default_user_data_dir() -> Option<PathBuf> {
+fn default_user_data_dir(browser: &str) -> Option<PathBuf> {
     #[cfg(windows)]
     {
-        return env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .map(|path| path.join("Google").join("Chrome").join("User Data"));
+        let base = env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
+        return Some(if browser == "edge" {
+            base.join("Microsoft").join("Edge").join("User Data")
+        } else {
+            base.join("Google").join("Chrome").join("User Data")
+        });
     }
     #[cfg(target_os = "macos")]
     {
-        return env::var_os("HOME")
-            .map(PathBuf::from)
-            .map(|path| path.join("Library/Application Support/Google/Chrome"));
+        return env::var_os("HOME").map(PathBuf::from).map(|path| {
+            if browser == "edge" {
+                path.join("Library/Application Support/Microsoft Edge")
+            } else {
+                path.join("Library/Application Support/Google/Chrome")
+            }
+        });
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        return env::var_os("HOME")
-            .map(PathBuf::from)
-            .map(|path| path.join(".config/google-chrome"));
+        return env::var_os("HOME").map(PathBuf::from).map(|path| {
+            if browser == "edge" {
+                path.join(".config/microsoft-edge")
+            } else {
+                path.join(".config/google-chrome")
+            }
+        });
     }
     #[allow(unreachable_code)]
     None
@@ -183,6 +207,14 @@ fn chrome_directory_record(
         files_count: directory.file_count,
         directories_count: directory.directory_count,
         category: category_for(&first),
+        last_accessed_unix: fs::metadata(path)
+            .ok()
+            .and_then(|metadata| metadata.accessed().ok())
+            .and_then(system_time_to_unix),
+        last_modified_unix: fs::metadata(path)
+            .ok()
+            .and_then(|metadata| metadata.modified().ok())
+            .and_then(system_time_to_unix),
     })
 }
 
@@ -199,6 +231,13 @@ fn now_unix() -> i64 {
         .ok()
         .and_then(|duration| i64::try_from(duration.as_secs()).ok())
         .unwrap_or(0)
+}
+
+fn system_time_to_unix(value: SystemTime) -> Option<i64> {
+    value
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|duration| i64::try_from(duration.as_secs()).ok())
 }
 
 fn path_string(path: &Path) -> String {

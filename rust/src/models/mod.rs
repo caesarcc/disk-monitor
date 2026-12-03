@@ -86,6 +86,7 @@ pub struct ScanError {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChromeScanResult {
+    pub browser: String,
     pub user_data_dir: Option<String>,
     pub profiles: Vec<ChromeProfileResult>,
     pub quota_reports: Vec<QuotaReportResult>,
@@ -112,6 +113,8 @@ pub struct ChromeDirectoryRecord {
     pub files_count: u64,
     pub directories_count: u64,
     pub category: Option<String>,
+    pub last_accessed_unix: Option<i64>,
+    pub last_modified_unix: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

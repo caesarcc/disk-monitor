@@ -45,6 +45,12 @@ class ChromeConfig:
 
 
 @dataclass
+class EdgeConfig:
+    enabled: bool = False
+    user_data_dir: Path | None = None
+
+
+@dataclass
 class OutputConfig:
     report_dir: Path = Path("relatorios")
     log_dir: Path = Path("logs")
@@ -74,6 +80,7 @@ class PrivacyConfig:
 class MonitorConfig:
     scan: ScanConfig = field(default_factory=ScanConfig)
     chrome: ChromeConfig = field(default_factory=ChromeConfig)
+    edge: EdgeConfig = field(default_factory=EdgeConfig)
     output: OutputConfig = field(default_factory=OutputConfig)
     history: HistoryConfig = field(default_factory=HistoryConfig)
     privacy: PrivacyConfig = field(default_factory=PrivacyConfig)
@@ -115,6 +122,7 @@ def _default_config_path() -> Path | None:
 def _from_mapping(raw: dict[str, Any], base: Path) -> MonitorConfig:
     scan_raw = raw.get("scan", {})
     chrome_raw = raw.get("chrome", {})
+    edge_raw = raw.get("edge", {})
     output_raw = raw.get("output", {})
     history_raw = raw.get("history", {})
     privacy_raw = raw.get("privacy", {})
@@ -146,6 +154,10 @@ def _from_mapping(raw: dict[str, Any], base: Path) -> MonitorConfig:
             auto_quota_collection=bool(chrome_raw.get("auto_quota_collection", True)),
             cdp_url=str(chrome_raw.get("cdp_url")) if chrome_raw.get("cdp_url") else None,
             quota_fallback_dir=_resolve(base, chrome_raw.get("quota_fallback_dir", "./dados-locais/quota-reports")),
+        ),
+        edge=EdgeConfig(
+            enabled=bool(edge_raw.get("enabled", False)),
+            user_data_dir=_resolve(base, edge_raw.get("user_data_dir", "")) if edge_raw.get("user_data_dir") else None,
         ),
         output=OutputConfig(
             report_dir=_resolve(base, output_raw.get("report_dir", "./relatorios")),

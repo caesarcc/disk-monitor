@@ -936,21 +936,23 @@ valores são uma linha de base desta máquina e deste escopo, não uma promessa
 de desempenho geral. Os 29 erros localizados não impediram a conclusão; a
 execução terminou com status `ok` e sem cancelamento.
 
-### Fase 7 --- Evolução
+### Fase 7 --- Evolução 1
 
-- [ ] Benchmark e otimização.
 - [x] Avaliar e implementar paralelismo limitado entre varreduras de disco e Chrome em processos independentes.
-- [ ] Suporte ao Edge.
-- [ ] Implementar agendamento diário no Windows às 12:30.
-- [x] Automatizar via CDP a coleta de `chrome://quota-internals` antes da
-  monitoria diária, com consentimento explícito e fallback para arquivo HTML
-  manual ou anterior.
+- [x] Automatizar via CDP a coleta de `chrome://quota-internals`
+- [x] Suporte ao Edge.
+- [ ] Implementar agendamento semanal no Windows nas segundas às 12:30.
+
+### Fase 8 --- Evolução 2
+
+- [ ] Criar processo de limpeza do cache do scoop
+- [ ] Criar processo de limpeza do cacho do uv
 - [ ] Implementar notificações locais.
 - [ ] Detecção de crescimento anormal.
 
-### Agendamento diário no Windows
+### Agendamento no Windows
 
-Permitir que a monitoria seja executada automaticamente todos os dias às
+Permitir que a monitoria seja executada toda semana na segunda-feira às
 12:30, usando o Agendador de Tarefas do Windows. A tarefa deverá executar a
 CLI do monitor com o arquivo de configuração definido pelo usuário, gerar os
 relatórios da execução, persistir o snapshot no SQLite e registrar logs e
@@ -962,7 +964,7 @@ CLI deverá criar, atualizar e remover a tarefa agendada quando solicitado.
 Exemplo conceitual de criação da tarefa:
 
 ```text
-schtasks /Create /SC DAILY /ST 12:30 /TN "Disk Chrome Monitor" /TR "<caminho-do-monitor> --config <caminho-da-configuracao>"
+schtasks /Create /SC WEEKLY /D MON /ST 12:30 /TN "Disk Chrome Monitor" /TR "<caminho-do-monitor> --config <caminho-da-configuracao>"
 ```
 
 O agendamento deverá permitir configuração futura do horário, mas 12:30 será

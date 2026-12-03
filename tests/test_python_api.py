@@ -69,6 +69,23 @@ class PythonApiTests(unittest.TestCase):
         self.assertEqual(result["profiles"][0]["directories"][0]["category"], "Cache")
         self.assertEqual(result["quota_reports"][0]["origins"][0]["usage_bytes"], 1_572_864)
 
+    def test_scan_edge_profiles_and_cache_timestamps(self):
+        from disk_chrome_monitor import scan_edge
+
+        with tempfile.TemporaryDirectory() as directory:
+            user_data = pathlib.Path(directory)
+            cache = user_data / "Default" / "Cache"
+            cache.mkdir(parents=True)
+            (cache / "entry.bin").write_bytes(b"edge-cache")
+            result = scan_edge(user_data_dir=user_data)
+
+        self.assertEqual(result["browser"], "edge")
+        self.assertEqual([profile["name"] for profile in result["profiles"]], ["Default"])
+        cache_record = next(item for item in result["profiles"][0]["directories"] if item["relative_path"] == "Cache")
+        self.assertEqual(cache_record["bytes_total"], len(b"edge-cache"))
+        self.assertIn("last_accessed_unix", cache_record)
+        self.assertIn("last_modified_unix", cache_record)
+
 
 if __name__ == "__main__":
     unittest.main()

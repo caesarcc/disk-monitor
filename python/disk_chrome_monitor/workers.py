@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from . import scan_chrome, scan_roots
+from . import scan_chrome, scan_edge, scan_roots
 from .cdp import collect_quota_reports
-from .config import ChromeConfig, ScanConfig
+from .config import ChromeConfig, EdgeConfig, ScanConfig
 
 
 def scan_disk_worker(config: ScanConfig, path: Path) -> dict[str, Any]:
@@ -35,3 +35,7 @@ def scan_chrome_worker(config: ChromeConfig) -> dict[str, Any]:
     )
     result["quota_collection"] = collection.as_dict()
     return result
+
+
+def scan_edge_worker(config: EdgeConfig) -> dict[str, Any]:
+    return scan_edge(user_data_dir=config.user_data_dir)

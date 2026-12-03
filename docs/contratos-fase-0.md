@@ -89,7 +89,11 @@ ficam ausentes e o registro permanece utilizável.
 
 ## Contrato Chrome da Fase 3
 
-A API Python expõe `scan_chrome(user_data_dir=None, quota_reports=[])`.
+A API Python expõe `scan_chrome(user_data_dir=None, quota_reports=[])` e
+`scan_edge(user_data_dir=None)`. O resultado do Edge usa o mesmo formato de
+perfis e diretórios do Chrome, com `browser = "edge"`; os registros de
+diretório incluem `last_accessed_unix` e `last_modified_unix` quando o
+filesystem fornece esses metadados.
 Quando `user_data_dir` é omitido, o motor tenta o diretório padrão da
 plataforma. No Windows, isso é `%LOCALAPPDATA%\\Google\\Chrome\\User Data`.
 

@@ -12,6 +12,7 @@ Cada execução produz um snapshot consolidado. Opcionalmente, o snapshot é per
 - encontra pastas com muitos arquivos pequenos, incluindo descendentes;
 - consulta o volume, espaço usado e espaço livre quando disponível;
 - detecta perfis `Default`, `Profile 1` etc. no diretório do Chrome;
+- detecta perfis `Default`, `Profile 1` etc. no diretório do Microsoft Edge;
 - ranqueia os diretórios que mais ocupam espaço em cada perfil;
 - lê exports HTML de `chrome://quota-internals`;
 - coleta `quota-internals` automaticamente via CDP quando explicitamente configurado e autorizado;
@@ -146,6 +147,19 @@ A coleta automática não inicia o Chrome nem abre uma porta. Ela só conecta qu
 
 Para preparar um fallback manual, salve o export como `dados-locais/quota-reports/Quota Internals.html`. Detalhes e cuidados do CDP estão em [`docs/chrome-quota-automation.md`](docs/chrome-quota-automation.md).
 
+### `[edge]`
+
+| Parâmetro | Default | Descrição |
+| --- | ---: | --- |
+| `enabled` | `false` | Ativa a análise dos perfis do Microsoft Edge. |
+| `user_data_dir` | `""` | Diretório de dados do Edge; vazio usa a detecção padrão. |
+
+No Windows, o diretório padrão é `%LOCALAPPDATA%\Microsoft\Edge\User Data`. O
+monitor identifica `Default`, `Profile 1` e outros perfis reconhecidos, mede o
+tamanho dos diretórios e registra `atime` e `mtime` do diretório `Cache` quando
+o filesystem fornece esses metadados. Esses timestamps são do filesystem e
+não representam a última visita a um site específico.
+
 ### `[output]`
 
 | Parâmetro | Default | Descrição |
@@ -187,7 +201,9 @@ Todas as opções abaixo sobrescrevem o TOML durante a execução:
 --min-small-files N              quantidade mínima de arquivos pequenos
 --exclude NAME                   diretório excluído; pode ser repetido
 --[no-]chrome                    ativa/desativa a análise Chrome
+--[no-]edge                      ativa/desativa a análise Edge
 --chrome-user-data-dir PATH      diretório User Data
+--edge-user-data-dir PATH        diretório User Data do Edge
 --quota-report PATH              HTML quota-internals; pode ser repetido
 --origin-inactive-mb N           tamanho mínimo para alerta de inatividade
 --origin-inactive-days N         idade mínima para alerta de inatividade
@@ -239,6 +255,10 @@ chrome = scan_chrome(
     user_data_dir=r"C:\Users\usuario\AppData\Local\Google\Chrome\User Data",
     quota_reports=[r"C:\tmp\Quota Internals.html"],
 )
+
+from disk_chrome_monitor import scan_edge
+
+edge = scan_edge(user_data_dir=r"C:\Users\usuario\AppData\Local\Microsoft\Edge\User Data")
 ```
 
 `scan_roots(paths=None)` usa a pasta do usuário. `follow_symlinks=True` não é aceito na versão atual. A API não modifica os arquivos e registra falhas locais no resultado em vez de interromper toda a varredura.
@@ -260,6 +280,7 @@ print(payload["artifacts"])
 | `execution` | identificador, horários, duração, versões, plataforma e configuração efetiva |
 | `disk` | raízes, volumes, diretórios, arquivos grandes, pastas de arquivos pequenos e erros |
 | `chrome` | User Data, perfis, diretórios, quota reports, origem da coleta e erros |
+| `edge` | User Data, perfis, diretórios, tamanho e timestamps de filesystem do cache |
 | `cleanup_history` | JSONL válido, arquivos lidos e linhas inválidas |
 | `comparison` | variação em relação ao snapshot anterior |
 | `history` | execuções recentes |

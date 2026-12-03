@@ -20,6 +20,10 @@ auto_quota_collection = true
 cdp_url = "" # exemplo: http://127.0.0.1:9222
 quota_fallback_dir = "./dados-locais/quota-reports"
 
+[edge]
+enabled = true
+user_data_dir = ""
+
 [output]
 report_dir = "./relatorios"
 log_dir = "./logs"

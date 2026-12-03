@@ -23,7 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-small-files", type=int)
     parser.add_argument("--exclude", action="append")
     parser.add_argument("--chrome", dest="chrome", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--edge", dest="edge", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--chrome-user-data-dir", type=Path)
+    parser.add_argument("--edge-user-data-dir", type=Path)
     parser.add_argument("--quota-report", action="append", type=Path)
     parser.add_argument("--origin-inactive-mb", type=int)
     parser.add_argument("--origin-inactive-days", type=int)
@@ -86,8 +88,12 @@ def _apply_overrides(config, args) -> None:
         config.scan.exclude = args.exclude
     if args.chrome is not None:
         config.chrome.enabled = args.chrome
+    if args.edge is not None:
+        config.edge.enabled = args.edge
     if args.chrome_user_data_dir is not None:
         config.chrome.user_data_dir = args.chrome_user_data_dir.resolve()
+    if args.edge_user_data_dir is not None:
+        config.edge.user_data_dir = args.edge_user_data_dir.resolve()
     if args.quota_report is not None:
         config.chrome.quota_reports = [path.resolve() for path in args.quota_report]
     if args.origin_inactive_mb is not None:

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, Iterable
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 DEFAULT_LARGE_FILE_THRESHOLD_BYTES = 200 * 1024 * 1024
 DEFAULT_SMALL_FILE_THRESHOLD_BYTES = 500 * 1024
@@ -75,4 +75,17 @@ def scan_chrome(
     return json.loads(result_json)
 
 
-__all__ = ["scan_chrome", "scan_roots"]
+def scan_edge(
+    *,
+    user_data_dir: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """Scan Microsoft Edge profiles and their filesystem metadata."""
+
+    from . import _engine
+
+    selected_dir = os.fspath(user_data_dir) if user_data_dir is not None else None
+    result_json = _engine.scan_edge_json(selected_dir)
+    return json.loads(result_json)
+
+
+__all__ = ["scan_chrome", "scan_edge", "scan_roots"]
