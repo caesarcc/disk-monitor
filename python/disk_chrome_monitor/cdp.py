@@ -46,8 +46,8 @@ def collect_quota_reports(
 ) -> QuotaCollection:
     fallback_dir.mkdir(parents=True, exist_ok=True)
     errors: list[dict[str, Any]] = []
-    if automatic:
-        endpoint = cdp_url or "http://127.0.0.1:9222"
+    if automatic and cdp_url:
+        endpoint = cdp_url
         try:
             html = collect_from_cdp(endpoint)
             timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")

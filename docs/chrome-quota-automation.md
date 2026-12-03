@@ -6,8 +6,8 @@ O monitor não deve tentar baixar `chrome://quota-internals` por HTTP. A página
 é interna do Chrome. A coleta automática será feita por uma sessão autorizada
 do Chrome DevTools Protocol (CDP):
 
-1. conectar a um endpoint CDP já habilitado pelo usuário, ou iniciar uma
-   sessão isolada autorizada;
+1. conectar ao endpoint CDP informado explicitamente pelo usuário em
+   `chrome.cdp_url`;
 2. criar/selecionar um alvo de página;
 3. enviar `Page.navigate` para `chrome://quota-internals`;
 4. executar `Runtime.evaluate` para obter `document.documentElement.outerHTML`;
@@ -40,6 +40,13 @@ Referências oficiais:
 O fallback manual permanece disponível para ambientes em que a política
 corporativa, a versão do Chrome ou a ausência de consentimento impeça a
 conexão CDP.
+
+`auto_quota_collection = true` permite a tentativa automática, mas o monitor
+somente conecta quando `cdp_url` contém um endpoint. Com `cdp_url = ""`, ele
+usa diretamente um relatório manual configurado ou o HTML mais recente do
+diretório de fallback, sem tentar `127.0.0.1:9222` e sem registrar erro de
+conexão. Se um endpoint explícito estiver indisponível, a falha é registrada e
+o fallback manual/cache continua sendo usado.
 
 ## Teste local com perfil isolado
 

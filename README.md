@@ -140,7 +140,7 @@ Os limites são binários: 1 MiB = 1024² bytes e 1 GiB = 1024³ bytes. Arquivos
 | `cdp_url` | `""` | Endpoint HTTP CDP, por exemplo `http://127.0.0.1:9222`. |
 | `quota_fallback_dir` | `./dados-locais/quota-reports` | Pasta para capturas CDP e fallback HTML. |
 
-A coleta automática não inicia o Chrome nem abre uma porta. Ela só conecta ao endpoint informado (ou ao default local `127.0.0.1:9222`) e requer uma sessão explicitamente autorizada. Se o CDP falhar, a ordem de fallback é: relatórios explícitos existentes, HTML mais recente em `quota_fallback_dir` e, por fim, fonte `unavailable`.
+A coleta automática não inicia o Chrome nem abre uma porta. Ela só conecta quando `cdp_url` contém um endpoint explicitamente informado e autorizado. Se `cdp_url = ""`, a tentativa CDP é ignorada e o monitor procura relatórios explícitos e depois o HTML mais recente em `quota_fallback_dir`; se nenhum existir, a fonte fica `unavailable`. Isso evita uma tentativa implícita em `127.0.0.1:9222` quando não há Chrome com depuração remota ativo.
 
 Para preparar um fallback manual, salve o export como `dados-locais/quota-reports/Quota Internals.html`. Detalhes e cuidados do CDP estão em [`docs/chrome-quota-automation.md`](docs/chrome-quota-automation.md).
 

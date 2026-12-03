@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "disk-chrome-monitor"
-version = "0.2.0"
+version = "0.2.1"
 description = "Auditoria local e somente leitura de disco e perfis Chrome"
 requires-python = ">=3.11"
 dependencies = []

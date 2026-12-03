@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, Iterable
 
-__version__ = "0.1.0"
+__version__ = "0.2.1"
 
 DEFAULT_LARGE_FILE_THRESHOLD_BYTES = 200 * 1024 * 1024
 DEFAULT_SMALL_FILE_THRESHOLD_BYTES = 500 * 1024
