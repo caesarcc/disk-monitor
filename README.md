@@ -87,7 +87,9 @@ disk-chrome-monitor --path "C:\Users\usuario" --no-chrome --json --csv
 
 O comando imprime um resumo JSON com `run_id`, status, duração, quantidade de raízes, perfis, alertas, erros e artefatos. Use `--verbose` para imprimir também os erros detalhados.
 
-Durante a varredura, o caminho da pasta atual aparece em uma única linha. Para abortar uma execução em andamento, pressione `Ctrl+C`; o motor interrompe a leitura no próximo ponto seguro e o resumo final terá `status = "cancelled"`, preservando os dados que já foram coletados. Em integrações, use `--silent` para desativar o loader e trate o campo `status` do JSON.
+Cada raiz de `scan.paths` e a coleta do Chrome rodam em processos independentes e em paralelo. O processo principal combina os resultados e executa alertas, relatórios e persistência SQLite. Enquanto houver tarefas pendentes, o console exibe o spinner com os nomes atuais, como `Aguardando varredura (Disco 01, Disco 02, Chrome).`; uma tarefa concluída desaparece da lista. Cada etapa importante grava eventos com timestamp em `log_dir/disk-chrome-monitor-<run_id>.jsonl`; `--silent` suprime a exibição no console, mas preserva esse log.
+
+Para abortar uma execução em andamento, pressione `Ctrl+C`; a varredura de disco interrompe a leitura no próximo ponto seguro e o resumo final terá `status = "cancelled"`, preservando os dados que já foram coletados. Em integrações, use `--silent` para suprimir as mensagens de etapa e trate o campo `status` do JSON.
 
 Para usar arquivo de configuração, copie o exemplo:
 
@@ -149,7 +151,7 @@ Para preparar um fallback manual, salve o export como `dados-locais/quota-report
 | Parâmetro | Default | Descrição |
 | --- | ---: | --- |
 | `report_dir` | `./relatorios` | Pasta dos artefatos gerados. |
-| `log_dir` | `./logs` | Pasta de logs e, por default, de JSONL de limpeza. |
+| `log_dir` | `./logs` | Pasta dos logs JSONL de execução e, por default, dos JSONL de limpeza importados. |
 | `html_top` | `100` | Máximo exibido por tabela no HTML; `0` exibe todos. |
 | `history_top` | `30` | Quantidade de execuções recentes no dashboard. |
 | `generate_csv` | `false` | Gera CSV com todos os arquivos grandes. |

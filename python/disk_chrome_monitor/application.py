@@ -4,61 +4,85 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timezone
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from multiprocessing import get_context
+import json
 import platform
 from pathlib import Path
-import sys
+import itertools
 import time
 from typing import Any
 from uuid import uuid4
 
-from . import __version__, scan_chrome, scan_roots
+from . import __version__
 from .alerts import build_alerts, compare_with_previous
 from .cleanup import read_cleanup_jsonl
-from .cdp import collect_quota_reports
 from .config import MonitorConfig, config_to_dict
 from .history import HistoryStore
 from .report.csv_report import write_large_files_csv
 from .report.html_report import write_html
 from .report.json_report import write_json
+from .workers import scan_chrome_worker, scan_disk_worker
 
 
 def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any]:
     started_clock = time.perf_counter()
     started = datetime.now(timezone.utc)
     run_id = uuid4().hex
+    log_path = config.output.log_dir / f"disk-chrome-monitor-{run_id}.jsonl"
+    _log_stage(log_path, "execução", "iniciada", silent, id_execucao=run_id)
     history_store = HistoryStore(config.history.database) if config.history.enabled else None
     previous = history_store.previous_snapshot() if history_store else None
     scan_paths = config.scan.paths or [Path.home()]
-    _progress("[1/4] iniciando leitura do disco", silent)
-    disk = scan_roots(
-        paths=scan_paths,
-        large_file_threshold_bytes=config.scan.large_file_threshold_bytes,
-        small_file_threshold_bytes=config.scan.small_file_threshold_bytes,
-        min_small_files=config.scan.min_small_files,
-        exclude_directory_names=config.scan.exclude,
-        follow_symlinks=config.scan.follow_symlinks,
-        progress=not silent,
-    )
-    _progress("[2/4] finalizando análise do disco", silent)
+    _log_stage(log_path, "varredura_disco", "iniciada", silent, raizes=[str(path) for path in scan_paths])
+    tasks = {}
+    task_started = {}
+    worker_count = len(scan_paths) + (1 if config.chrome.enabled else 0)
+    with ProcessPoolExecutor(max_workers=max(1, worker_count), mp_context=get_context("spawn")) as executor:
+        for index, path in enumerate(scan_paths, start=1):
+            label = f"Disco {index:02d}"
+            task_started[label] = time.perf_counter()
+            tasks[executor.submit(scan_disk_worker, config.scan, path)] = ("disk", index, label)
+        if config.chrome.enabled:
+            task_started["Chrome"] = time.perf_counter()
+            _log_stage(log_path, "varredura_chrome", "iniciada", silent)
+            tasks[executor.submit(scan_chrome_worker, config.chrome)] = ("chrome", None, "Chrome")
+        disk = None
+        chrome = None
+        disk_parts = {}
+        pending = set(tasks)
+        spinner = itertools.cycle("|/-\\")
+        while pending:
+            completed, pending = wait(pending, timeout=0.12, return_when=FIRST_COMPLETED)
+            if not completed and not silent:
+                labels = ", ".join(tasks[future][2] for future in pending)
+                print(f"\r\x1b[2K[{next(spinner)}] Aguardando varredura ({labels}).", end="", flush=True)
+                continue
+            if not silent:
+                print("\r\x1b[2K", end="", flush=True)
+            for future in completed:
+                component, index, label = tasks[future]
+                result = future.result()
+                elapsed_ms = int((time.perf_counter() - task_started[label]) * 1000)
+                if component == "disk":
+                    disk_parts[index] = result
+                    _log_stage(log_path, f"{label.lower().replace(' ', '_')}", "concluída", silent, duracao_ms=elapsed_ms,
+                               arquivos=sum(root.get("files_count", 0) for root in result.get("roots", [])),
+                               pastas=sum(root.get("directories_count", 0) for root in result.get("roots", [])),
+                               erros=len(result.get("errors", [])))
+                else:
+                    chrome = result
+                    _log_stage(log_path, "varredura_chrome", "concluída", silent, duracao_ms=elapsed_ms,
+                               perfis=len(chrome.get("profiles", [])),
+                               relatorios_quota=len(chrome.get("quota_reports", [])))
+    disk = _merge_disk_results(disk_parts)
     cancelled = bool(disk.get("cancelled"))
-    quota_collection = collect_quota_reports(
-        cdp_url=config.chrome.cdp_url,
-        fallback_dir=config.chrome.quota_fallback_dir,
-        explicit_reports=config.chrome.quota_reports,
-        automatic=config.chrome.auto_quota_collection,
-    ) if config.chrome.enabled and not cancelled else None
-    _progress("[3/4] analisando perfis e quota do Chrome", silent)
-    chrome = (
-        scan_chrome(
-            user_data_dir=config.chrome.user_data_dir,
-            quota_reports=quota_collection.paths if quota_collection else [],
-        )
-        if config.chrome.enabled and not cancelled
-        else {"user_data_dir": None, "profiles": [], "quota_reports": [], "errors": []}
-    )
-    chrome["quota_collection"] = quota_collection.as_dict() if quota_collection else {"source": "disabled", "paths": [], "errors": [], "cdp_url": None}
+    if chrome is None:
+        chrome = {"user_data_dir": None, "profiles": [], "quota_reports": [], "errors": [],
+                  "quota_collection": {"source": "disabled", "paths": [], "errors": [], "cdp_url": None}}
+    _log_stage(log_path, "leitura_jsonl", "iniciada", silent)
     cleanup = read_cleanup_jsonl(config.history.cleanup_dir) if config.history.read_cleanup_jsonl else {"directory": str(config.history.cleanup_dir), "files_read": 0, "records": [], "invalid": []}
-    _progress("[4/4] gerando alertas, histórico e relatórios", silent)
+    _log_stage(log_path, "leitura_jsonl", "concluída", silent, arquivos_lidos=cleanup.get("files_read", 0))
     payload: dict[str, Any] = {
         "execution": {
             "run_id": run_id,
@@ -81,7 +105,9 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
         "errors": _collect_errors(disk, chrome, cleanup),
         "artifacts": {},
     }
+    _log_stage(log_path, "alertas_comparacao", "iniciada", silent)
     payload["alerts"] = build_alerts(payload, config)
+    _log_stage(log_path, "alertas_comparacao", "concluída", silent, alertas=len(payload["alerts"]))
     timestamp = started.astimezone().strftime("%Y%m%d-%H%M%S")
     report_dir = config.output.report_dir
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -95,25 +121,52 @@ def run_monitor(config: MonitorConfig, *, silent: bool = False) -> dict[str, Any
     payload["execution"]["finished_at"] = finished.isoformat()
     payload["execution"]["duration_ms"] = int((time.perf_counter() - started_clock) * 1000)
     if config.output.generate_csv:
+        _log_stage(log_path, "geracao_csv", "iniciada", silent)
         csv_path = report_dir / payload["artifacts"]["csv"]
         write_large_files_csv(payload, csv_path)
+        _log_stage(log_path, "geracao_csv", "concluída", silent, arquivo=str(csv_path))
     if config.output.generate_json:
+        _log_stage(log_path, "geracao_json", "iniciada", silent)
         json_path = report_dir / payload["artifacts"]["json"]
         write_json(payload, json_path)
+        _log_stage(log_path, "geracao_json", "concluída", silent, arquivo=str(json_path))
     if config.output.generate_html:
+        _log_stage(log_path, "geracao_html", "iniciada", silent)
         html_path = report_dir / payload["artifacts"]["html"]
         html_payload = _privacy_payload(payload, config)
         write_html(html_payload, html_path, config.output.html_top, config.output.theme)
+        _log_stage(log_path, "geracao_html", "concluída", silent, arquivo=str(html_path))
     if history_store:
+        _log_stage(log_path, "banco_sqlite", "iniciada", silent)
         history_store.save(payload)
         history_store.prune_older_than(config.history.retention_days)
         history_store.close()
+        _log_stage(log_path, "banco_sqlite", "concluída", silent)
+    _log_stage(log_path, "execução", "concluída", silent, estado=payload["execution"]["status"],
+               duracao_ms=payload["execution"]["duration_ms"])
     return payload
 
 
-def _progress(message: str, silent: bool) -> None:
+def _log_stage(path: Path, stage: str, event: str, silent: bool, **details: Any) -> None:
+    record = {"timestamp": datetime.now(timezone.utc).isoformat(), "stage": stage,
+              "event": event, **details}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(record, ensure_ascii=False) + "\n")
     if not silent:
-        print(message, flush=True)
+        print(f"[{record['timestamp']}] {stage}: {event}", flush=True)
+
+
+def _merge_disk_results(parts: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    roots = []
+    errors = []
+    cancelled = False
+    for index in sorted(parts):
+        result = parts[index]
+        roots.extend(result.get("roots", []))
+        errors.extend(result.get("errors", []))
+        cancelled = cancelled or bool(result.get("cancelled"))
+    return {"roots": roots, "errors": errors, "cancelled": cancelled}
 
 
 def _collect_errors(disk: dict[str, Any], chrome: dict[str, Any], cleanup: dict[str, Any]) -> list[dict[str, Any]]:

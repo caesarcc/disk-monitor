@@ -939,7 +939,7 @@ execução terminou com status `ok` e sem cancelamento.
 ### Fase 7 --- Evolução
 
 - [ ] Benchmark e otimização.
-- [ ] Avaliar paralelismo limitado.
+- [x] Avaliar e implementar paralelismo limitado entre varreduras de disco e Chrome em processos independentes.
 - [ ] Suporte ao Edge.
 - [ ] Implementar agendamento diário no Windows às 12:30.
 - [x] Automatizar via CDP a coleta de `chrome://quota-internals` antes da
