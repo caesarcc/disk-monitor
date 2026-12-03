@@ -941,16 +941,14 @@ execução terminou com status `ok` e sem cancelamento.
 - [x] Avaliar e implementar paralelismo limitado entre varreduras de disco e Chrome em processos independentes.
 - [x] Automatizar via CDP a coleta de `chrome://quota-internals`
 - [x] Suporte ao Edge.
-- [ ] Implementar agendamento semanal no Windows nas segundas às 12:30.
 
 ### Fase 8 --- Evolução 2
 
 - [ ] Criar processo de limpeza do cache do scoop
 - [ ] Criar processo de limpeza do cacho do uv
 - [ ] Implementar notificações locais.
-- [ ] Detecção de crescimento anormal.
 
-### Agendamento no Windows
+### Fase 9 - Agendamento no Windows
 
 Permitir que a monitoria seja executada toda semana na segunda-feira às
 12:30, usando o Agendador de Tarefas do Windows. A tarefa deverá executar a

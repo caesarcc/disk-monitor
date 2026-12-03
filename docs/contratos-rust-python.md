@@ -1,4 +1,4 @@
-# Contratos da Fase 0
+# Contratos entre Rust e Python
 
 Este documento fixa a fronteira entre o motor Rust e a aplicação Python.
 O contrato usa inteiros para tamanhos e contagens, caminhos Unicode como
