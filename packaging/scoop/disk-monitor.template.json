@@ -1,0 +1,13 @@
+{
+  "version": "__VERSION__",
+  "description": "Auditoria local e somente leitura de consumo de disco e perfis de navegadores",
+  "license": "MIT",
+  "url": "__PACKAGE_ZIP__",
+  "hash": "__PACKAGE_HASH__",
+  "bin": "disk-monitor.exe",
+  "persist": "config.toml",
+  "notes": [
+    "O arquivo config.toml persistido fica em: $dir\\config.toml",
+    "Edite esse arquivo para alterar os limites e as pastas analisadas."
+  ]
+}

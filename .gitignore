@@ -5,6 +5,15 @@ __pycache__/
 target/
 dist/
 build/
+dist-portable/
+_MEI*/
+*.spec
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyrefly/
+.coverage
+htmlcov/
 relatorios/
 logs/
 data/
@@ -22,4 +31,8 @@ dados-locais/
 *.key
 *.p12
 *.pfx
+*.dll
+*.exe
+*.zip
+packaging/scoop/disk-monitor.json
 config.toml
